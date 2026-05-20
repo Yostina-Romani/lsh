@@ -9,34 +9,48 @@
   @brief        LSH (Libstephen SHell)
 
 *******************************************************************************/
-
 #include <sys/wait.h>
 #include <sys/types.h>
 #include <unistd.h>
 #include <stdlib.h>
 #include <stdio.h>
+#include <limits.h>
 #include <string.h>
+#define HISTORY_SIZE 100
 
+char *history[HISTORY_SIZE];
+int history_count =0;
 /*
   Function Declarations for builtin shell commands:
  */
 int lsh_cd(char **args);
 int lsh_help(char **args);
 int lsh_exit(char **args);
-
+int lsh_pwd(char **args);
+int lsh_echo(char **args);
+int lsh_history(char **args);
+int lsh_env(char **args);
 /*
   List of builtin commands, followed by their corresponding functions.
  */
 char *builtin_str[] = {
   "cd",
   "help",
-  "exit"
+  "exit",
+  "pwd",
+  "echo",
+  "history",
+  "env"
 };
 
 int (*builtin_func[]) (char **) = {
   &lsh_cd,
   &lsh_help,
-  &lsh_exit
+  &lsh_exit,
+  &lsh_pwd,
+  &lsh_echo,
+  &lsh_history,
+  &lsh_env
 };
 
 int lsh_num_builtins() {
@@ -63,6 +77,22 @@ int lsh_cd(char **args)
   }
   return 1;
 }
+/**
+   @brief Builtin command: print environment variables.
+   @param args List of args. Not examined.
+   @return Always returns 1, to continue executing.
+ */
+int lsh_env(char **args){
+  (void)args;
+  extern char **environ;
+  int i=0;
+  while(environ[i]!=NULL){
+    printf("%s\n",environ[i]);
+    i++;
+  }
+  return 1;
+}
+
 
 /**
    @brief Builtin command: print help.
@@ -95,6 +125,58 @@ int lsh_exit(char **args)
 }
 
 /**
+   @brief Builtin command: print current working directory.
+   @param args List of args. Not examined.
+   @return Always returns 1, to continue executing.
+ */
+ int  lsh_pwd(char **args){
+  
+  char cwd[PATH_MAX];
+  if (getcwd(cwd, sizeof(cwd)) != NULL){
+    printf("%s\n",cwd);
+  }
+  else{
+    perror("lsh");
+  }
+  return 1;
+ }
+/**
+   @brief Builtin command: display text.
+   @param args List of args entered by the user.
+   @return Always returns 1, to continue executing.
+ */
+ int lsh_echo(char **args){
+int i=1;
+while(args[i]!= NULL){
+  printf("%s",args[i]);
+  if(args[i+1]!=NULL){
+    printf(" ");
+  }
+  i++;
+}
+printf("\n");
+return 1;
+ }
+
+
+/**
+   @brief Builtin command: display command history.
+   @param args List of args. Not examined.
+   @return Always returns 1, to continue executing.
+ */
+
+ int lsh_history(char **args){
+  (void)args;
+int i=0;
+for(i=0;i<history_count;i++){
+  printf("%d %s\n",i+1,history[i]);
+}
+return 1;
+ }
+
+
+
+ /**
   @brief Launch a program and wait for it to terminate.
   @param args Null terminated list of arguments (including program).
   @return Always returns 1, to continue execution.
@@ -124,7 +206,10 @@ int lsh_launch(char **args)
   return 1;
 }
 
-/**
+
+
+
+ /**
    @brief Execute shell built-in or launch program.
    @param args Null terminated list of arguments.
    @return 1 if the shell should continue running, 0 if it should terminate
@@ -256,6 +341,10 @@ void lsh_loop(void)
   do {
     printf("> ");
     line = lsh_read_line();
+    if(history_count<HISTORY_SIZE){
+      history[history_count]=strdup(line);
+      history_count++;
+    }
     args = lsh_split_line(line);
     status = lsh_execute(args);
 
@@ -281,4 +370,3 @@ int main(int argc, char **argv)
 
   return EXIT_SUCCESS;
 }
-
