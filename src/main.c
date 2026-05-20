@@ -83,7 +83,10 @@ int lsh_cd(char **args)
    @return Always returns 1, to continue executing.
  */
 int lsh_env(char **args){
-  (void)args;
+   if(args[1] != NULL){
+    fprintf(stderr, "env: too many arguments\n");
+    return 1;
+  }
   extern char **environ;
   int i=0;
   while(environ[i]!=NULL){
@@ -130,7 +133,11 @@ int lsh_exit(char **args)
    @return Always returns 1, to continue executing.
  */
  int  lsh_pwd(char **args){
-  
+    if(args[1] != NULL){
+    fprintf(stderr, "pwd: too many arguments\n");
+    return 1;
+  }
+
   char cwd[PATH_MAX];
   if (getcwd(cwd, sizeof(cwd)) != NULL){
     printf("%s\n",cwd);
@@ -166,7 +173,10 @@ return 1;
  */
 
  int lsh_history(char **args){
-  (void)args;
+    if(args[1] != NULL){
+    fprintf(stderr, "history: too many arguments\n");
+    return 1;
+  }
 int i=0;
 for(i=0;i<history_count;i++){
   printf("%d %s\n",i+1,history[i]);
@@ -367,6 +377,8 @@ int main(int argc, char **argv)
   lsh_loop();
 
   // Perform any shutdown/cleanup.
-
+for(int i = 0; i < history_count; i++){
+  free(history[i]);
+}
   return EXIT_SUCCESS;
 }
